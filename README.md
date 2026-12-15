@@ -1,0 +1,51 @@
+# Fastest Nested JSON Flattener to Dotted CSV
+
+[![make.fun bounty](https://make.fun/badge/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce.svg)](https://make.fun/competitions/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce) [![rank](https://make.fun/badge/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce/israeladewumi/json-flattener-makefun/rank.svg)](https://make.fun/competitions/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce) [![reward](https://make.fun/badge/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce/israeladewumi/json-flattener-makefun/reward.svg)](https://make.fun/competitions/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce)
+
+`main.ts` reads the one JSON file in `/input` (`<id>.in`), flattens each
+row object into dotted columns, and writes `/output/<id>.out` as CSV:
+columns sorted in JavaScript's default string order, nested plain
+objects flattened with `.` keys, arrays kept as compact JSON, null and
+missing fields as empty cells, fields quoted only when they hold a
+comma, a double quote, a line feed or a carriage return, and every
+line ended with one LF.
+
+## Why it works
+
+One `JSON.parse`, then one recursive walk. Column paths live in a trie
+keyed by single key segments, so each distinct dotted name is built
+once however many rows repeat it, and the walk never rebuilds a long
+prefix string per cell, which matters most on the deep-nesting shape.
+Trie children and the name index are null-prototype objects, so keys
+like `__proto__` or `constructor` are ordinary entries. A dotted key
+(`"user.name"`) and the nested path `user.name` are different trie
+nodes but the same column, so column ids are issued by full name. A
+path that is an object in one row and a leaf in another keeps both its
+children and its own column; an empty object adds no column at all.
+
+Each row's cells are kept as a flat `[columnId, cell, ...]` list with
+cells already in final CSV form (quoting done once, at the leaf).
+Once every column is known, names are sorted with the default string
+order and rows are emitted through a reused dense array that is reset
+only where a row touched it, so sparse wide tables pay one `join` per
+row instead of a fresh array per row.
+
+## Revision rationale
+
+The first build issued a column id per trie node, which split a
+dotted key and the same nested path into two columns; the kit's edge
+example caught it, and ids are now issued by full dotted name. Later
+revisions were driven by timing the practice example and generated
+shapes matching the hidden tests (log, wide sparse, arrays, deep
+nesting, key order, long values, mixed shapes, numbers, API records,
+quote-heavy text), keeping only changes that won on those shapes
+without changing any output byte.
+
+## Run
+
+On the grader: `node main.ts` (Node.js 22, standard library only).
+Locally: `node main.ts <input.in> <output.out>`.
+
+## Licence
+
+MIT, see `LICENSE`.

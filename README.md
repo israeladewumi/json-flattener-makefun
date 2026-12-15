@@ -2,7 +2,7 @@
 
 [![make.fun bounty](https://make.fun/badge/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce.svg)](https://make.fun/competitions/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce) [![rank](https://make.fun/badge/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce/israeladewumi/json-flattener-makefun/rank.svg)](https://make.fun/competitions/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce) [![reward](https://make.fun/badge/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce/israeladewumi/json-flattener-makefun/reward.svg)](https://make.fun/competitions/u-bryanphan-fastest-nested-json-flattener-to-dotted-edb791ce)
 
-`main.ts` reads the one JSON file in `/input` (`<id>.in`), flattens each
+`main.ts` (a one-line import of `main.mjs`) reads the one JSON file in `/input` (`<id>.in`), flattens each
 row object into dotted columns, and writes `/output/<id>.out` as CSV:
 columns sorted in JavaScript's default string order, nested plain
 objects flattened with `.` keys, arrays kept as compact JSON, null and
@@ -47,9 +47,14 @@ without changing any output byte. The sparse comma-run emission was
 the largest single win, about a fifth of the practice example's time,
 since that table fills roughly 11 of its 912 columns per row; dense
 emission is kept for log-like tables where most columns are filled.
-An array-quote shortcut and a packed typed-array sort both timed
-faster warm but slower cold, where each grader run starts a fresh
-process, so they were dropped in favour of the smaller code path.
+The largest cold-start finding was the file format itself: with the
+whole program in `main.ts`, Node's TypeScript type-stripping parse
+cost more CPU per fresh process than the sparse emission saved, so
+the program moved to `main.mjs` behind the one-line `main.ts` the
+kit allows. A packed typed-array sort timed faster warm but slower
+cold and was dropped; the array-quote shortcut, which decides most
+array cells from length and first item without scanning their JSON
+text, stayed.
 
 ## Run
 

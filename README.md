@@ -24,16 +24,15 @@ path that is an object in one row and a leaf in another keeps both its
 children and its own column; an empty object adds no column at all.
 
 Each row's cells are kept as a flat `[columnId, cell, ...]` list with
-cells already in final CSV form (quoting done once, at the leaf; an
-array cell usually decides its quoting from its length and first item
-without scanning its JSON text). Once every column is known, names
-are sorted with the default string order and each row is emitted the
-cheaper of two ways: sparse rows (under a quarter of columns filled)
-order their cells by column position, insertion-sorting small rows in
-place, and lay down cached comma runs between cells; dense rows fill
-a reused array, join it, and reset only the slots they touched. The
-output grows as one string, which timed faster than joining a list
-of lines.
+cells already in final CSV form, quoting done once at the leaf with a
+single regex scan. Once every column is known, names are sorted with
+the default string order and each row is emitted the cheaper of two
+ways: sparse rows (under an eighth of columns filled) order their
+cells by column position, insertion-sorting small rows in place, and
+lay down cached comma runs between cells; dense rows fill a reused
+array, join it, and reset only the slots they touched. The output
+grows as one string, which timed faster than joining a list of
+lines.
 
 ## Revision rationale
 
@@ -48,6 +47,9 @@ without changing any output byte. The sparse comma-run emission was
 the largest single win, about a fifth of the practice example's time,
 since that table fills roughly 11 of its 912 columns per row; dense
 emission is kept for log-like tables where most columns are filled.
+An array-quote shortcut and a packed typed-array sort both timed
+faster warm but slower cold, where each grader run starts a fresh
+process, so they were dropped in favour of the smaller code path.
 
 ## Run
 

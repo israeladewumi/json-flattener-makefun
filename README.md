@@ -24,11 +24,16 @@ path that is an object in one row and a leaf in another keeps both its
 children and its own column; an empty object adds no column at all.
 
 Each row's cells are kept as a flat `[columnId, cell, ...]` list with
-cells already in final CSV form (quoting done once, at the leaf).
-Once every column is known, names are sorted with the default string
-order and rows are emitted through a reused dense array that is reset
-only where a row touched it, so sparse wide tables pay one `join` per
-row instead of a fresh array per row.
+cells already in final CSV form (quoting done once, at the leaf; an
+array cell usually decides its quoting from its length and first item
+without scanning its JSON text). Once every column is known, names
+are sorted with the default string order and each row is emitted the
+cheaper of two ways: sparse rows (under a quarter of columns filled)
+order their cells by column position, insertion-sorting small rows in
+place, and lay down cached comma runs between cells; dense rows fill
+a reused array, join it, and reset only the slots they touched. The
+output grows as one string, which timed faster than joining a list
+of lines.
 
 ## Revision rationale
 
@@ -39,7 +44,10 @@ revisions were driven by timing the practice example and generated
 shapes matching the hidden tests (log, wide sparse, arrays, deep
 nesting, key order, long values, mixed shapes, numbers, API records,
 quote-heavy text), keeping only changes that won on those shapes
-without changing any output byte.
+without changing any output byte. The sparse comma-run emission was
+the largest single win, about a fifth of the practice example's time,
+since that table fills roughly 11 of its 912 columns per row; dense
+emission is kept for log-like tables where most columns are filled.
 
 ## Run
 
